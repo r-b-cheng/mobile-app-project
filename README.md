@@ -1,5 +1,9 @@
-# Mobile App Project
+# Snake — Android game
 
-Cloud-only Android development capability probe. The initial app is a minimal counter used to verify APK compilation, emulator installation, touch input and screenshot/log artifacts on GitHub-hosted runners. No personal device or self-hosted runner is required.
+A native Java Android implementation of classic Snake for a mobile application development project. The 20 × 20 grid contains a three-segment snake at the start. Tap the directional buttons or swipe the board to steer. Food increases the score and length. A wall or body collision ends the game. Pause, resume, restart, replay and a locally saved best score are supported. No levels are required.
 
-The CI workflow builds `app-debug.apk`, launches an Android emulator, and runs `ci/smoke.sh`. A passing smoke test requires the counter to change after a real ADB touch event. Download APK, screenshots, UI dumps and logs from the Actions run artifacts.
+## Build and verify
+
+The GitHub Actions workflow builds an installable debug APK, runs Java rule tests, and plays the game on an Android API 34 emulator using ADB touch input. Its artifact includes the APK, actual screenshots, UI hierarchy dumps and test logs. Open the latest successful Actions run and download `snake-android-evidence`.
+
+With Android SDK 35, JDK 17 and Gradle 8.9 available, run `gradle :app:assembleDebug`.

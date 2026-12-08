@@ -1,18 +1,15 @@
-name: Android Cloud Probe
+name: Snake Android Build and Test
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
-  group: android-cloud-probe
+  group: android-snake
   cancel-in-progress: true
-
 jobs:
-  probe:
+  build-and-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -21,6 +18,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Test game rules with Java
+        run: |
+          set -o pipefail
+          mkdir -p artifacts /tmp/snake-test
+          javac -d /tmp/snake-test app/src/main/java/com/example/snake/SnakeGame.java ci/SnakeGameTest.java
+          java -cp /tmp/snake-test com.example.snake.SnakeGameTest | tee artifacts/model-tests.txt
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
@@ -31,25 +34,17 @@ jobs:
           cmdline-tools-version: '12266719'
           log-accepted-android-sdk-licenses: 'false'
           packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
-      - name: Inspect SDK
-        run: |
-          java -version
-          gradle --version
-          adb version
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms"
       - name: Build debug APK
         run: |
           gradle --no-daemon :app:assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
-          ls -lh app/build/outputs/apk/debug/app-debug.apk
       - name: Enable KVM
         run: |
           test -e /dev/kvm
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Emulator touch smoke test
+      - name: Play Snake on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -59,13 +54,13 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: bash ci/smoke.sh
-      - name: Upload APK and test evidence
+      - name: Upload APK and actual screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-probe-evidence
+          name: snake-android-evidence
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             artifacts/
-          if-no-files-found: warn
-          retention-days: 7
+          if-no-files-found: error
+          retention-days: 14
