@@ -11,7 +11,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -44,6 +44,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Install screen analysis dependency
+        run: python3 -m pip install --disable-pip-version-check pillow
       - name: Play Snake on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -53,7 +55,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash ci/smoke.sh
+          script: bash ci/smoke.sh && python3 ci/extended_play.py
       - name: Upload APK and actual screenshots
         if: always()
         uses: actions/upload-artifact@v4
